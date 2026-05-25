@@ -6,30 +6,42 @@ DevSync is a voice-first AI agent that aggregates your personalized **daily.dev 
 
 Built for the [daily.dev Hackathon](https://app.daily.dev/hackathon) — **⚡ Content → Action** track.
 
-***
+---
 
 ## The Problem
 
 As a developer, the tech industry moves incredibly fast. There are new frameworks, updates, and best practices emerging almost every day, and staying updated is a necessity. However, you can't always be glued to your laptop or stuck reading on your phone.
 
-DevSync solves this by helping you make the most of your **passive time**—whether you're commuting, cooking, eating, or taking a walk. Instead of endlessly scrolling, DevSync **calls you**. A conversational voice agent walks you through your personalized daily.dev digest, allowing you to have a natural conversation about what's going on in the industry. 
+DevSync solves this by helping you make the most of your **passive time**—whether you're commuting, cooking, eating, or taking a walk. Instead of endlessly scrolling, DevSync **calls you**. A conversational voice agent walks you through your personalized daily.dev digest, allowing you to have a natural conversation about what's going on in the industry.
 
 The exact same high-quality, personalized content that lives in your daily.dev feed is now accessible hands-free.
 
-***
+---
+
+## ⚠️ Integration Status
+
+| Integration | Status |
+|---|---|
+| daily.dev Feed & Summarization | ✅ Live |
+| ElevenLabs Conversational AI | 🔜 Coming soon |
+| Twilio Outbound Calls | 🔜 Coming soon |
+
+> **Note:** ElevenLabs voice agent integration is not yet implemented. The architecture, API wrappers, and call flow are designed and in place — full voice delivery is coming in a future update.
+
+---
 
 ## Core Features
 
 - **Feed Aggregation** — Pulls your personalized "For You" feed directly from the daily.dev Public API, with optional bookmark filtering
 - **AI Summarization** — Each article gets a concise, voice-optimized 2-3 sentence digest
-- **Scheduled Calls** — Set a daily call time and DevSync rings you automatically; no app to open, no feed to scroll
-- **Voice Agent** — A conversational AI agent narrates your feed digest and responds to follow-up questions mid-call ("Tell me more about that Rust pattern", "How does this compare to what I use?")
-- **Deep Dive Mode** — Ask the agent to go in-depth on any article topic during the call; it pulls context from the article and your tech stack to give a relevant, personalized explanation
+- **Scheduled Calls** — Set a daily call time and DevSync rings you automatically; no app to open, no feed to scroll *(coming soon)*
+- **Voice Agent** — A conversational AI agent narrates your feed digest and responds to follow-up questions mid-call *(coming soon — pending ElevenLabs integration)*
+- **Deep Dive Mode** — Ask the agent to go in-depth on any article topic during the call
 - **Action Layer** — Every summary ends with a concrete next step ("Try this pattern in your next PR", "Open a GitHub issue for this")
 - **Cross-Platform Profile** — Merges daily.dev reading history with GitHub starred repos to build a richer interest graph (no login wall — paste your tokens)
 - **Shareable Output** — Generates a shareable card per article summary
 
-***
+---
 
 ## Tech Stack
 
@@ -39,14 +51,14 @@ The exact same high-quality, personalized content that lives in your daily.dev f
 | Language | TypeScript |
 | Styling | Tailwind CSS v4 |
 | AI Summarization | OpenRouter → Claude Haiku / GPT-4o-mini |
-| Voice Agent | ElevenLabs Conversational AI |
-| Outbound Calls | Twilio (scheduled call delivery) |
+| Voice Agent | ElevenLabs Conversational AI *(coming soon)* |
+| Outbound Calls | Twilio *(coming soon)* |
 | Content Source | daily.dev Public API v1 |
 | Deployment | Vercel |
 
 No database. State is ephemeral — user tokens and call preferences are held in-memory per session. daily.dev is the source of truth for content.
 
-***
+---
 
 ## How It Works
 
@@ -70,7 +82,7 @@ Voice agent responds conversationally using article content + user context
 Call ends → Dashboard shows full summary, action items, and shareable cards
 ```
 
-***
+---
 
 ## Project Structure
 
@@ -102,17 +114,17 @@ devsync/
 └── README.md
 ```
 
-***
+---
 
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js 20+
-- A daily.dev account with an API token ([generate here](https://app.daily.dev) → Settings → API)
-- An OpenRouter API key ([openrouter.ai](https://openrouter.ai))
-- An ElevenLabs API key with Conversational AI enabled ([elevenlabs.io](https://elevenlabs.io))
-- A Twilio account with a phone number ([twilio.com](https://twilio.com)) — free trial works for development
+- An **OpenRouter API key** ([openrouter.ai](https://openrouter.ai)) — required to run the project
+- A **daily.dev account and API token** ([generate here](https://app.daily.dev) → Settings → API) — required to test the feed and summarization features
+
+> ElevenLabs and Twilio keys are not required at this stage — those integrations are not yet active.
 
 ### Setup
 
@@ -130,10 +142,9 @@ Add to `.env.local`:
 
 ```env
 OPENROUTER_API_KEY=your_openrouter_key
-ELEVENLABS_API_KEY=your_elevenlabs_key
 ```
 
-> **Note:** The daily.dev token is entered by the user in-app at runtime and never stored server-side.
+> **Testing the feed:** Your daily.dev API token is entered directly in the app UI at runtime and is never stored server-side.
 
 ```bash
 # Run locally
@@ -141,14 +152,7 @@ bun run dev
 # → http://localhost:3000
 ```
 
-### Generate API Types
-
-```bash
-bunx openapi-typescript https://api.daily.dev/public/v1/docs/json \
-  --output src/types/daily-dev.ts
-```
-
-***
+---
 
 ## daily.dev API Reference
 
@@ -168,7 +172,7 @@ Pagination is cursor-based — read `endCursor` from each response and pass as `
 
 **Rate limits:** 300 req/min (IP), 60 req/min (user).
 
-***
+---
 
 ## Hackathon Notes
 
@@ -182,21 +186,21 @@ Pagination is cursor-based — read `endCursor` from each response and pass as `
 
 The differentiator is the **action layer** — every summary ends with a specific, personalized action tied to the user's current tech stack.
 
-***
+---
 
 ## Environment Variables
 
 | Variable | Required | Description |
 |---|---|---|
 | `OPENROUTER_API_KEY` | ✅ | OpenRouter key for LLM summarization and deep dive Q&A |
-| `ELEVENLABS_API_KEY` | ✅ | ElevenLabs Conversational AI for voice agent |
-| `TWILIO_ACCOUNT_SID` | ✅ | Twilio account SID for outbound call scheduling |
-| `TWILIO_AUTH_TOKEN` | ✅ | Twilio auth token |
-| `TWILIO_PHONE_NUMBER` | ✅ | Twilio outbound number (e.g. `+1234567890`) |
+| `ELEVENLABS_API_KEY` | 🔜 Soon | ElevenLabs Conversational AI for voice agent |
+| `TWILIO_ACCOUNT_SID` | 🔜 Soon | Twilio account SID for outbound call scheduling |
+| `TWILIO_AUTH_TOKEN` | 🔜 Soon | Twilio auth token |
+| `TWILIO_PHONE_NUMBER` | 🔜 Soon | Twilio outbound number (e.g. `+1234567890`) |
 
 The daily.dev API token and user phone number are **entered at runtime** via the UI and never persisted server-side.
 
-***
+---
 
 ## License
 
