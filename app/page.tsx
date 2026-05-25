@@ -1,65 +1,221 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect } from "react";
+import TokenSetup from "./components/TokenSetup";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Headphones, ExternalLink, ArrowRight } from "lucide-react";
 
 export default function Home() {
+  const [token, setToken] = useState<string | null>(null);
+  const [feed, setFeed] = useState<any>(null);
+  const [summaries, setSummaries] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [isFetchingFeed, setIsFetchingFeed] = useState(false);
+  const [isSummarizing, setIsSummarizing] = useState(false);
+
+  const startDevSync = async () => {
+    if (!token) {
+      setError("Please provide a token");
+      return;
+    }
+
+    setError(null);
+    setFeed(null);
+    setSummaries(null);
+    setIsFetchingFeed(true);
+
+    try {
+      const response = await fetch("/api/feed", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to fetch feed");
+      }
+
+      const data = await response.json();
+      setFeed(data);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsFetchingFeed(false);
+    }
+  };
+  const getSummaries = async () => {
+    if (!feed?.data) return;
+
+    setError(null);
+    setIsSummarizing(true);
+
+    try {
+      // Grab top 5 articles
+      const articles = feed.data.slice(0, 5);
+      const response = await fetch("/api/summarize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ articles }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to generate summaries");
+      }
+
+      const data = await response.json();
+      setSummaries(data.summaries);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsSummarizing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (feed) {
+      getSummaries();
+    }
+  }, [feed]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6 md:p-12 font-sans">
+      <div className="max-w-4xl mx-auto space-y-8">
+        {/* Header */}
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-full mb-2">
+            <Headphones className="w-8 h-8 text-primary" />
+          </div>
+          <h1 className="text-4xl font-extrabold tracking-tight lg:text-5xl">
+            DevSync
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            Your personalized daily.dev digest. We fetch your feed and use AI to
+            create a concise, voice-optimized summary you can listen to on the
+            go.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        {/* Input & Action */}
+        {!summaries && !isSummarizing && !isFetchingFeed && (
+          <div className="flex flex-col items-center space-y-6 animate-in fade-in zoom-in duration-500">
+            <TokenSetup setToken={setToken} />
+            <Button
+              onClick={startDevSync}
+              size="lg"
+              className="px-8 cursor-pointer"
+              disabled={!token || isFetchingFeed}
+            >
+              Generate Daily Digest <ArrowRight className="ml-2 w-4 h-4" />
+            </Button>
+            {error && <p className="text-destructive font-medium">{error}</p>}
+          </div>
+        )}
+
+        {/* Loading States */}
+        {(isFetchingFeed || isSummarizing) && (
+          <div className="space-y-6 max-w-2xl mx-auto mt-12 animate-in fade-in duration-300">
+            <div className="flex items-center justify-center space-x-3 text-muted-foreground mb-8">
+              <Loader2 className="w-5 h-5 animate-spin text-primary" />
+              <p className="font-medium">
+                {isFetchingFeed
+                  ? "Fetching your personalized feed from daily.dev..."
+                  : "Analyzing articles and generating your voice digest..."}
+              </p>
+            </div>
+
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <CardHeader className="pb-4">
+                  <Skeleton className="h-6 w-3/4 mb-2" />
+                  <Skeleton className="h-4 w-1/4" />
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-4/5" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {/* Results / Summaries */}
+        {summaries && !isSummarizing && (
+          <div className="space-y-8 animate-in slide-in-from-bottom-8 duration-700">
+            <div className="flex items-center justify-between border-b pb-4">
+              <h2 className="text-2xl font-semibold tracking-tight">
+                Today's Voice Digest
+              </h2>
+              <Badge variant="secondary" className="px-3 py-1 text-sm">
+                {summaries.length} Articles Processed
+              </Badge>
+            </div>
+
+            <div className="grid gap-6">
+              {summaries.map((item: any, idx: number) => (
+                <Card
+                  key={item.id || idx}
+                  className="shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <CardHeader>
+                    <div className="flex justify-between items-start gap-4">
+                      <CardTitle className="text-xl leading-tight">
+                        {item.title}
+                      </CardTitle>
+                      {item.url && (
+                        <a
+                          href={item.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-muted-foreground hover:text-primary transition-colors flex-shrink-0"
+                          title="Read original article"
+                        >
+                          <ExternalLink className="w-5 h-5" />
+                        </a>
+                      )}
+                    </div>
+                    {item.tags && item.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        {item.tags.slice(0, 4).map((tag: string) => (
+                          <Badge
+                            key={tag}
+                            variant="outline"
+                            className="bg-primary/5 text-xs font-normal"
+                          >
+                            {tag}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-muted/40 p-4 rounded-lg border-l-4 border-primary/60 text-foreground leading-relaxed">
+                      {item.summary}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="flex justify-center pt-8 pb-12">
+              <Button
+                variant="outline"
+                className="cursor-pointer"
+                onClick={() => setSummaries(null)}
+              >
+                Start Over
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }

@@ -10,7 +10,11 @@ Built for the [daily.dev Hackathon](https://app.daily.dev/hackathon) — **⚡ C
 
 ## The Problem
 
-Developers open daily.dev, skim headlines, and move on. Quality articles get read but never acted on — the insight fades before it reaches the codebase. DevSync closes the loop: it reads your live personalized feed, surfaces the most relevant articles based on your tech stack, and **calls you at your scheduled time**. A voice agent walks you through today's digest and lets you go deeper on any topic — mid-call, conversationally, without switching context.
+As a developer, the tech industry moves incredibly fast. There are new frameworks, updates, and best practices emerging almost every day, and staying updated is a necessity. However, you can't always be glued to your laptop or stuck reading on your phone.
+
+DevSync solves this by helping you make the most of your **passive time**—whether you're commuting, cooking, eating, or taking a walk. Instead of endlessly scrolling, DevSync **calls you**. A conversational voice agent walks you through your personalized daily.dev digest, allowing you to have a natural conversation about what's going on in the industry. 
+
+The exact same high-quality, personalized content that lives in your daily.dev feed is now accessible hands-free.
 
 ***
 
