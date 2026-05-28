@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Headphones, ExternalLink, ArrowRight } from "lucide-react";
+import { Loader2, Headphones, ExternalLink, ArrowRight, Phone } from "lucide-react";
 
 export default function Home() {
   const [token, setToken] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState<string | null>(null);
   const [feed, setFeed] = useState<any>(null);
   const [summaries, setSummaries] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -16,9 +17,11 @@ export default function Home() {
   const [isFetchingFeed, setIsFetchingFeed] = useState(false);
   const [isSummarizing, setIsSummarizing] = useState(false);
 
+  const [isCalling, setIsCalling] = useState(false);
+
   const startDevSync = async () => {
-    if (!token) {
-      setError("Please provide a token");
+    if (!token || !phoneNumber) {
+      setError("Please provide a token and your phone number");
       return;
     }
 
@@ -84,6 +87,30 @@ export default function Home() {
     }
   }, [feed]);
 
+  const initiateCall = async () => {
+    if (!summaries || !phoneNumber) return;
+    
+    setIsCalling(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/call/schedule", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber, summaries }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to schedule the call. Check Twilio credentials.");
+      }
+      
+      alert("Call scheduled! Your phone should ring shortly.");
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsCalling(false);
+    }
+  };
+
   return (
     <main className="min-h-screen bg-neutral-50 dark:bg-neutral-950 p-6 md:p-12 font-sans">
       <div className="max-w-4xl mx-auto space-y-8">
@@ -105,12 +132,12 @@ export default function Home() {
         {/* Input & Action */}
         {!summaries && !isSummarizing && !isFetchingFeed && (
           <div className="flex flex-col items-center space-y-6 animate-in fade-in zoom-in duration-500">
-            <TokenSetup setToken={setToken} />
-            <Button
-              onClick={startDevSync}
-              size="lg"
-              className="px-8 cursor-pointer"
-              disabled={!token || isFetchingFeed}
+            <TokenSetup setToken={setToken} setPhoneNumber={setPhoneNumber} />
+            <Button 
+              onClick={startDevSync} 
+              size="lg" 
+              className="px-8"
+              disabled={!token || !phoneNumber || isFetchingFeed}
             >
               Generate Daily Digest <ArrowRight className="ml-2 w-4 h-4" />
             </Button>
@@ -204,12 +231,15 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="flex justify-center pt-8 pb-12">
-              <Button
-                variant="outline"
-                className="cursor-pointer"
-                onClick={() => setSummaries(null)}
-              >
+            <div className="flex justify-center pt-8 pb-12 gap-4">
+              <Button onClick={initiateCall} disabled={isCalling} size="lg">
+                {isCalling ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Phone className="w-4 h-4 mr-2" />}
+                {isCalling ? "Calling..." : "Call Me Now"}
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => {
+                setSummaries(null);
+                setFeed(null);
+              }}>
                 Start Over
               </Button>
             </div>
